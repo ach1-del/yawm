@@ -664,6 +664,7 @@ function startDay() {
   state.mood = clamp(state.mood + 4);
   state.moneyStart = state.money;
   today = [];
+  clockTween = null;
   shown = state.minutes;
   setPose('stand');
   char.position.set(0, 0, 1.4);
