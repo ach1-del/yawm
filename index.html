@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>يوم — لعبة حياة</title>
+<meta name="description" content="لعبة حياة يومية في شقة صغيرة: عشر أفعال، وقت محدود، مزاج ومال. كل شيء كود في المتصفح.">
+<meta name="theme-color" content="#0E0C09">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230E0C09'/><text x='50' y='74' font-family='system-ui' font-size='64' font-weight='700' text-anchor='middle' fill='%23E8B54B'>ي</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0E0C09; --ink2:#17130E; --panel:#14110C; --paper:#F3EBDC; --muted:#A2947F;
+  --amber:#E8B54B; --sage:#93A57F; --rust:#C2623A; --line:rgba(243,235,220,.12);
+  --r:13px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--ink); color:var(--paper);
+  font-family:'Tajawal',system-ui,-apple-system,sans-serif;
+  overflow:hidden; -webkit-font-smoothing:antialiased;
+  height:100dvh;
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:2;
+  background:radial-gradient(120% 90% at 50% 20%, transparent 40%, rgba(6,5,3,.55) 100%);
+}
+body::after{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:3; opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode:overlay;
+}
+#stage{
+  position:fixed; top:0; left:0; right:0; bottom:0; z-index:0;
+  touch-action:none; background:radial-gradient(60% 60% at 50% 40%, #17130E, #0A0908 80%);
+}
+#stage canvas{display:block; width:100%; height:100%; outline:none}
+#stage.loading::after{
+  content:"جارٍ بناء الشقة…"; position:absolute; inset:0; display:grid; place-items:center;
+  font-size:14px; letter-spacing:.04em; color:var(--muted); background:var(--ink);
+}
+.topbar{
+  position:fixed; top:0; inset-inline-start:0; z-index:12; pointer-events:none;
+  display:flex; align-items:center; gap:10px; padding:calc(14px + env(safe-area-inset-top)) 18px;
+}
+.brand{
+  display:flex; align-items:center; gap:8px; font-size:19px; font-weight:700;
+  letter-spacing:.02em; text-shadow:0 2px 12px rgba(0,0,0,.6);
+}
+.brand i{width:8px;height:8px;border-radius:50%;background:var(--amber);box-shadow:0 0 12px var(--amber)}
+.chip{
+  font-size:12px; padding:4px 10px; border-radius:99px; color:var(--paper);
+  border:1px solid var(--line); background:rgba(20,17,12,.6); backdrop-filter:blur(8px);
+  font-variant-numeric:tabular-nums;
+}
+.panel{
+  position:fixed; inset-inline-end:0; top:0; bottom:0; width:392px; z-index:14;
+  background:linear-gradient(180deg, rgba(22,18,13,.96), rgba(12,10,8,.985));
+  border-inline-start:1px solid var(--line);
+  padding:calc(18px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:14px; overflow-y:auto; overscroll-behavior:contain;
+  backdrop-filter:blur(14px);
+}
+.clockRow{display:flex; align-items:flex-end; justify-content:space-between; gap:12px}
+.clock{
+  font-family:'Space Grotesk',ui-monospace,monospace; font-size:34px; font-weight:500;
+  letter-spacing:-.02em; font-variant-numeric:tabular-nums; line-height:1;
+}
+.clock small{display:block; font-family:'Tajawal'; font-size:11px; color:var(--muted); font-weight:400; margin-top:6px; letter-spacing:.02em}
+.money{text-align:left}
+.money b{font-family:'Space Grotesk',monospace; font-size:19px; color:var(--amber); font-variant-numeric:tabular-nums}
+.money small{display:block; font-size:11px; color:var(--muted); margin-top:3px}
+.stats{display:flex; flex-direction:column; gap:9px}
+.stat .lab{display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:5px}
+.stat .lab b{color:var(--paper); font-weight:500; font-variant-numeric:tabular-nums}
+.bar{height:5px; border-radius:99px; background:rgba(243,235,220,.09); overflow:hidden}
+.bar i{display:block; height:100%; width:50%; border-radius:99px; transition:width .55s cubic-bezier(.22,.8,.2,1)}
+#bEnergy{background:var(--amber)} #bMood{background:var(--sage)} #bHunger{background:var(--rust)}
+.sep{height:1px; background:var(--line); margin:2px 0}
+.hint{font-size:11.5px; color:var(--muted); line-height:1.5}
+.actions{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.act{
+  display:flex; align-items:center; gap:9px; text-align:right; cursor:pointer;
+  background:rgba(243,235,220,.035); border:1px solid var(--line); color:var(--paper);
+  border-radius:var(--r); padding:9px 10px; font-family:inherit; transition:.18s ease;
+  min-height:52px;
+}
+.act:hover{background:rgba(232,181,75,.09); border-color:rgba(232,181,75,.32); transform:translateY(-1px)}
+.act:active{transform:scale(.985)}
+.act .ic{flex:0 0 20px; width:20px; height:20px; color:var(--amber); opacity:.95}
+.act .ic svg{width:20px; height:20px; display:block}
+.act b{display:block; font-size:13px; font-weight:500; line-height:1.25}
+.act i{display:block; font-style:normal; font-size:10.5px; color:var(--muted); margin-top:2px}
+.act.off{opacity:.4}
+.act.off:hover{transform:none; background:rgba(243,235,220,.035); border-color:var(--line)}
+.sleep{
+  display:flex; align-items:center; justify-content:center; gap:9px; cursor:pointer;
+  background:rgba(232,181,75,.13); border:1px solid rgba(232,181,75,.38); color:var(--amber);
+  border-radius:var(--r); padding:12px; font-family:inherit; font-size:14px; font-weight:500;
+  transition:.18s;
+}
+.sleep:hover{background:rgba(232,181,75,.2)}
+.sleep svg{width:18px;height:18px}
+.log{display:flex; flex-direction:column; gap:5px; min-height:52px}
+.log div{font-size:11.5px; color:var(--muted); line-height:1.45; padding-inline-start:9px; position:relative}
+.log div::before{content:""; position:absolute; inset-inline-start:0; top:6px; width:3px; height:3px; border-radius:50%; background:var(--amber); opacity:.55}
+.log div.new{color:var(--paper)}
+.reset{
+  margin-top:auto; background:none; border:none; color:rgba(162,148,127,.65); font-family:inherit;
+  font-size:11px; cursor:pointer; padding:6px 0; text-align:right; text-decoration:underline;
+  text-underline-offset:3px;
+}
+.reset:hover{color:var(--muted)}
+.toasts{position:fixed; inset-inline-start:50%; transform:translateX(-50%); bottom:24px; z-index:40; display:flex; flex-direction:column; gap:6px; align-items:center; pointer-events:none}
+.toast{
+  background:rgba(20,17,12,.94); border:1px solid var(--line); color:var(--paper);
+  padding:8px 14px; border-radius:99px; font-size:12.5px; opacity:0; transform:translateY(8px);
+  transition:.28s ease; backdrop-filter:blur(8px); white-space:nowrap; max-width:88vw; overflow:hidden; text-overflow:ellipsis;
+}
+.toast.on{opacity:1; transform:translateY(0)}
+.modal{position:fixed; inset:0; z-index:60; display:grid; place-items:center; padding:22px; background:rgba(7,6,4,.74); backdrop-filter:blur(7px)}
+.modal[hidden]{display:none}
+.card{
+  width:100%; max-width:352px; background:#15110C; border:1px solid var(--line);
+  border-radius:20px; padding:22px; box-shadow:0 24px 60px rgba(0,0,0,.55);
+  animation:pop .32s cubic-bezier(.2,.9,.25,1);
+}
+@keyframes pop{from{opacity:0; transform:translateY(10px) scale(.97)} to{opacity:1; transform:none}}
+.card h2{font-size:20px; font-weight:700; margin-bottom:10px}
+.card .mbody{font-size:13.5px; line-height:1.7; color:rgba(243,235,220,.86)}
+.card .mbody b{color:var(--amber); font-weight:500}
+.card .mbody .row{display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px solid var(--line); font-size:13px}
+.card .mbody .row:last-child{border:none}
+.card .mbody .row span{color:var(--muted)}
+.mbtn{
+  width:100%; margin-top:16px; padding:12px; border:none; border-radius:13px; cursor:pointer;
+  background:var(--amber); color:#171208; font-family:inherit; font-size:14.5px; font-weight:700;
+  transition:.18s;
+}
+.mbtn:hover{filter:brightness(1.07)}
+.intro .card{max-width:392px; text-align:center; padding:34px 26px}
+.intro h1{font-size:62px; font-weight:700; line-height:1; letter-spacing:-.01em; margin-bottom:14px}
+.intro h1 em{font-style:normal; color:var(--amber)}
+.intro p{font-size:13.5px; color:rgba(243,235,220,.72); line-height:1.75; margin-bottom:6px}
+.intro ul{list-style:none; display:flex; flex-direction:column; gap:7px; margin:16px 0 4px; text-align:right}
+.intro li{font-size:12.5px; color:var(--muted); padding-inline-start:16px; position:relative; line-height:1.5}
+.intro li::before{content:""; position:absolute; inset-inline-start:0; top:7px; width:5px; height:5px; border-radius:50%; background:var(--amber); opacity:.7}
+.fade{position:fixed; inset:0; z-index:50; background:#080706; opacity:0; pointer-events:none; transition:opacity .5s ease}
+.fade.on{opacity:1; pointer-events:all}
+@media (max-width:900px){
+  #stage{height:54dvh; bottom:auto}
+  .panel{
+    top:auto; inset-inline-start:0; inset-inline-end:0; width:auto; height:46dvh;
+    border-inline-start:none; border-top:1px solid var(--line);
+    border-radius:20px 20px 0 0; padding:14px 14px calc(12px + env(safe-area-inset-bottom));
+    gap:10px;
+  }
+  .clock{font-size:27px}
+  .clockRow{align-items:center}
+  .actions{gap:7px}
+  .act{padding:8px; min-height:48px}
+  .act b{font-size:12.5px}
+  .log{display:none}
+  .topbar{padding:calc(10px + env(safe-area-inset-top)) 14px}
+  .toasts{bottom:calc(46dvh + 12px)}
+}
+@media (max-width:900px) and (min-height:760px){
+  #stage{height:52dvh} .panel{height:48dvh}
+}
+</style>
+</head>
+<body>
+<div id="stage" class="loading"></div>
+
+<div class="topbar">
+  <div class="brand"><i></i>يوم</div>
+  <span class="chip" id="dayChip">اليوم 1</span>
+  <span class="chip" id="weatherChip">صافٍ</span>
+</div>
+
+<aside class="panel">
+  <div class="clockRow">
+    <div class="clock"><span id="clock">08:00</span><small id="phase">صباح</small></div>
+    <div class="money"><b id="money">340 دج</b><small>في المحفظة</small></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="lab"><span>طاقة</span><b id="vEnergy">78</b></div><div class="bar"><i id="bEnergy"></i></div></div>
+    <div class="stat"><div class="lab"><span>مزاج</span><b id="vMood">68</b></div><div class="bar"><i id="bMood"></i></div></div>
+    <div class="stat"><div class="lab"><span>شبع</span><b id="vHunger">62</b></div><div class="bar"><i id="bHunger"></i></div></div>
+  </div>
+  <div class="sep"></div>
+  <div class="hint">اختر فعلًا. كل ساعة تمرّ تُغيّر شيئًا.</div>
+  <div class="actions" id="actions"></div>
+  <button class="sleep" id="sleepBtn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13a9 9 0 1 1-9-9 7 7 0 0 0 9 9z"/></svg>
+    أنهِ اليوم ونم
+  </button>
+  <div class="log" id="log"></div>
+  <button class="reset" id="resetBtn">بداية جديدة</button>
+</aside>
+
+<div class="toasts" id="toasts"></div>
+<div class="fade" id="fade"></div>
+<div class="modal" id="modal" hidden></div>
+
+<script type="importmap">
+{ "imports": { "three": "./assets/vendor/three.module.min.js" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from './assets/vendor/OrbitControls.js';
+
+/* ───────────── helpers ───────────── */
+const $ = (s, r = document) => r.querySelector(s);
+const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
+const pad = n => String(n).padStart(2, '0');
+const fmt = m => { m = Math.round(m); return pad(Math.floor(m / 60) % 24) + ':' + pad(m % 60); };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const rand = a => a[Math.floor(Math.random() * a.length)];
+
+const DAY_START = 8 * 60, DAY_END = 24 * 60, SAVE_KEY = 'yawm.v1';
+
+/* ───────────── state ───────────── */
+let state = {
+  day: 1, minutes: DAY_START, energy: 78, mood: 68, hunger: 62, money: 340,
+  today: [], moneyStart: 340, played: 0
+};
+let today = [];
+
+const SPOTS = {
+  desk:    { x: 3.2,  z: -3.35, rot: Math.PI },
+  kitchen: { x: -3.85, z: -1.2,  rot: Math.PI / 2 },
+  shower:  { x: 3.9,  z: 3.35,  rot: Math.PI / 2 },
+  mat:     { x: -1.8, z: 2.4,   rot: 0 },
+  sofa:    { x: 0.2,  z: 3.45,  rot: Math.PI },
+  door:    { x: -3.0, z: -4.2,  rot: Math.PI },
+  bed:     { x: -3.4, z: -2.6,  rot: 0 }
+};
+
+const ACTIONS = [
+  { id:'work',   name:'عمل على الحاسوب', hint:'ساعتان · +45 دج', mins:120, spot:'desk',    pose:'sit',   need:18, d:{ energy:-18, mood:-4,  hunger:-8,  money:45 },  line:'عملت ساعتين — دخل 45 دج' },
+  { id:'cook',   name:'طبخ وأكل',        hint:'ساعة · -12 دج',  mins:60,  spot:'kitchen', pose:'stand', need:5,  d:{ energy:-5,  mood:6,   hunger:34,  money:-12 }, line:'طبخت طاجينًا وأكلت — شبع' },
+  { id:'coffee', name:'قهوة',            hint:'ربع ساعة',       mins:15,  spot:'kitchen', pose:'stand', need:0,  d:{ energy:12,  mood:3,   hunger:-3,  money:-2 },  line:'فنجان قهوة — طاقة رجعت' },
+  { id:'shower', name:'دش ساخن',         hint:'نصف ساعة',       mins:30,  spot:'shower',  pose:'stand', need:3,  d:{ energy:6,   mood:9,   hunger:-2,  money:0 },   line:'دش ساخن — مزاج أنظف' },
+  { id:'sport',  name:'تمرين',           hint:'ساعة',           mins:60,  spot:'mat',     pose:'stand', need:20, d:{ energy:-20, mood:12,  hunger:-12, money:0 },   line:'تمرين — الجسم أخف' },
+  { id:'call',   name:'مكالمة أمي',      hint:'نصف ساعة',       mins:30,  spot:'sofa',    pose:'sit',   need:0,  d:{ energy:-3,  mood:12,  hunger:0,   money:0 },   line:'كلمت أمي — اشتقت لصوتها' },
+  { id:'out',    name:'خروج للشارع',     hint:'ساعتان · -18 دج', mins:120, spot:'door',   pose:'stand', need:12, d:{ energy:-12, mood:16,  hunger:-10, money:-18 }, line:'خرجت للشارع — هواء وضوء' },
+  { id:'watch',  name:'مسلسل',           hint:'ساعة ونصف',      mins:90,  spot:'sofa',    pose:'sit',   need:2,  d:{ energy:-4,  mood:7,   hunger:-4,  money:0 },   line:'حلقتان — تفرّغت قليلًا' },
+  { id:'read',   name:'قراءة',           hint:'ساعة',           mins:60,  spot:'sofa',    pose:'sit',   need:1,  d:{ energy:-2,  mood:5,   hunger:-3,  money:0 },   line:'قرأت 30 صفحة — هدوء' }
+];
+
+const EVENTS = [
+  { t:'مطر على المدينة', b:'استيقظت على صوت المطر. الشارع يلمع، والقهوة أطيب اليوم.', d:{ mood:6, energy:-2 }, w:'ممطر' },
+  { t:'رسالة من صديق قديم', b:'«واش راك؟ مازال تتذكر؟» — ضحكت وحدك في المطبخ.', d:{ mood:10 }, w:'صافٍ' },
+  { t:'فاتورة الكهرباء', b:'ورقة تحت الباب: <b>90 دج</b> مستحقة هذا الشهر.', d:{ money:-90, mood:-4 }, w:'غائم' },
+  { t:'عرض عمل إضافي', b:'طلبوا منك ساعتين إضافيتين اليوم. أجرها <b>+60 دج</b>.', d:{ money:60, energy:-8 }, w:'صافٍ' },
+  { t:'ليل بلا نوم', b:'تقّلت في السرير حتى الثالثة. الصباح ثقيل.', d:{ energy:-14, mood:-5 }, w:'غائم' },
+  { t:'جارة أهدتك خبزًا', b:'رائحة الخبز الساخن ملأت الشقة قبل أن تفتح الباب.', d:{ hunger:12, mood:7 }, w:'صافٍ' },
+  { t:'انقطاع الماء', b:'الصنبور جاف حتى الظهر. الدش سيؤجل.', d:{ mood:-6 }, w:'صافٍ' },
+  { t:'غروب جميل', b:'الضوء البرتقالي عبر النافذة جعلك تتوقف لحظة عن كل شيء.', d:{ mood:9 }, w:'مشمس' }
+];
+
+/* ───────────── icons ───────────── */
+const ICONS = {
+  work:'<rect x="3" y="5" width="18" height="11" rx="2"/><path d="M2 20h20"/>',
+  cook:'<path d="M4 11h16v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M8 7c0-1 1-1 1-2M12 7c0-1 1-1 1-2M16 7c0-1 1-1 1-2"/>',
+  coffee:'<path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 9h2a3 3 0 0 1 0 6h-2"/><path d="M7 4c0 1 1 1 1 2M11 4c0 1 1 1 1 2"/>',
+  shower:'<path d="M12 3c2.2 3 3.2 4.6 3.2 6.1a3.2 3.2 0 0 1-6.4 0C8.8 7.6 9.8 6 12 3z"/><path d="M4 19h16M7 16v3M17 16v3"/>',
+  sport:'<rect x="2" y="8" width="4" height="8" rx="1"/><rect x="18" y="8" width="4" height="8" rx="1"/><path d="M6 12h12"/>',
+  call:'<path d="M6 3h3l2 5-2 2a12 12 0 0 0 5 5l2-2 5 2v3a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/>',
+  out:'<path d="M9 3h6v18H9z"/><circle cx="13" cy="12" r="1.2"/><path d="M3 12h5"/>',
+  watch:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5l5 2.5-5 2.5z"/>',
+  read:'<path d="M12 6c-2-2-5-2-8-1v13c3-1 6-1 8 1 2-2 5-2 8-1V5c-3-1-6-1-8 1z"/><path d="M12 6v13"/>'
+};
+const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+
+/* ───────────── scene ───────────── */
+const stage = $('#stage');
+const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0E0C09);
+
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
+camera.position.set(9.5, 8.4, 12);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.05, 0.2);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.enablePan = false;
+controls.minDistance = 8;
+controls.maxDistance = 24;
+controls.minPolarAngle = 0.55;
+controls.maxPolarAngle = 1.3;
+controls.rotateSpeed = 0.55;
+controls.zoomSpeed = 0.7;
+
+const hemi = new THREE.HemisphereLight(0xBFD4E0, 0x2A2119, 1.0);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xFFF0D8, 1.6);
+sun.position.set(6, 10, 5);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -9; sun.shadow.camera.right = 9;
+sun.shadow.camera.top = 9; sun.shadow.camera.bottom = -9;
+sun.shadow.camera.near = 1; sun.shadow.camera.far = 40;
+sun.shadow.bias = -0.0008;
+sun.shadow.normalBias = 0.02;
+scene.add(sun);
+const lampLight = new THREE.PointLight(0xFFB86B, 0, 13, 2);
+lampLight.position.set(4.1, 2.3, 0.8);
+scene.add(lampLight);
+const amb = new THREE.AmbientLight(0xFFFFFF, 0.16);
+scene.add(amb);
+
+/* palette */
+const C = {
+  floor:0x6E5237, floorDark:0x5A422C, wall:0x2B241B, wall2:0x241E16,
+  wood:0x8B6A43, woodDark:0x5E472E, cream:0xEDE2CE, amber:0xE8B54B,
+  sage:0x7E8F6D, rust:0xB4552F, ink:0x1B1712, metal:0x8A8F94, glass:0x9EC7D6
+};
+const mat = (c, o = {}) => new THREE.MeshStandardMaterial({
+  color:c, roughness:o.r ?? 0.86, metalness:o.m ?? 0, flatShading:true,
+  ...(o.e ? { emissive:o.e, emissiveIntensity:o.ei ?? 1 } : {}),
+  ...(o.t ? { transparent:true, opacity:o.o ?? 0.4 } : {})
+});
+function box(w, h, d, c, o) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c, o));
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+function tag(obj, act) { obj.traverse(o => { if (o.isMesh) o.userData.act = act; }); return obj; }
+function put(obj, x, y, z, parent = scene) { obj.position.set(x, y, z); parent.add(obj); return obj; }
+
+/* floor + walls */
+const floor = box(10, 0.2, 10, C.floor, { r:0.95 });
+put(floor, 0, -0.1, 0);
+
+/* floor planks (thin darker lines) */
+for (let i = -4; i <= 4; i++) {
+  const line = box(0.02, 0.012, 9.9, C.floorDark, { r:1 });
+  put(line, i, 0.006, 0);
+  line.castShadow = false;
+}
+const wallBack = box(10, 3.1, 0.18, C.wall, { r:0.95 });
+put(wallBack, 0, 1.55, -5.09);
+const wallLeft = box(0.18, 3.1, 10, C.wall2, { r:0.95 });
+put(wallLeft, -5.09, 1.55, 0);
+const skirting = box(10, 0.1, 0.06, C.ink);
+put(skirting, 0, 0.05, -4.98);
+
+/* rug */
+const rug = box(3.6, 0.02, 2.6, C.sage, { r:1 });
+put(rug, 0.6, 0.012, 1.3);
+rug.castShadow = false;
+const rugBorder = box(3.3, 0.022, 2.3, 0x6C7B5E, { r:1 });
+put(rugBorder, 0.6, 0.013, 1.3);
+rugBorder.castShadow = false;
+
+/* window */
+const winGroup = new THREE.Group();
+put(winGroup, 2.6, 1.95, -4.98);
+const winFrame = box(2.5, 1.8, 0.1, C.woodDark);
+winGroup.add(winFrame);
+const paneMat = new THREE.MeshStandardMaterial({ color:C.glass, emissive:C.glass, emissiveIntensity:0.7, roughness:0.35, metalness:0 });
+const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.26, 1.56), paneMat);
+pane.position.z = 0.055;
+winGroup.add(pane);
+const mullV = box(0.05, 1.6, 0.07, C.woodDark); mullV.position.z = 0.09; winGroup.add(mullV);
+const mullH = box(2.3, 0.05, 0.07, C.woodDark); mullH.position.z = 0.09; winGroup.add(mullH);
+const sill = box(2.7, 0.08, 0.22, C.cream); sill.position.set(0, -0.94, 0.06); winGroup.add(sill);
+winGroup.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+
+/* door */
+const doorGroup = new THREE.Group();
+put(doorGroup, -3.0, 0, -4.99);
+const doorPanel = box(1.05, 2.1, 0.08, C.wood);
+doorPanel.position.y = 1.05;
+doorGroup.add(doorPanel);
+const knob = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), mat(C.amber, { m:0.6, r:0.35 }));
+knob.position.set(-0.38, 1.05, 0.07);
+doorGroup.add(knob);
+const frameL = box(0.08, 2.2, 0.12, C.woodDark); frameL.position.set(0.56, 1.1, 0);
+const frameR = frameL.clone(); frameR.position.x = -0.56;
+doorGroup.add(frameL, frameR);
+tag(doorGroup, 'out');
+
+/* bed */
+const bedGroup = new THREE.Group();
+put(bedGroup, -3.4, 0, -3.0);
+const bedBase = box(2.2, 0.34, 3.0, C.woodDark); bedBase.position.y = 0.22; bedGroup.add(bedBase);
+const mattress = box(2.08, 0.26, 2.86, C.cream); mattress.position.y = 0.52; bedGroup.add(mattress);
+const pillow = box(0.86, 0.16, 0.44, 0xF7F0E2); pillow.position.set(0, 0.7, -1.05); bedGroup.add(pillow);
+const blanket = box(2.1, 0.1, 1.75, C.sage); blanket.position.set(0, 0.67, 0.5); bedGroup.add(blanket);
+const headboard = box(2.2, 0.75, 0.1, C.wood); headboard.position.set(0, 0.55, -1.5); bedGroup.add(headboard);
+tag(bedGroup, 'sleep');
+
+/* desk */
+const deskGroup = new THREE.Group();
+put(deskGroup, 3.2, 0, -4.45);
+const deskTop = box(2.4, 0.08, 0.85, C.wood); deskTop.position.y = 0.78; deskGroup.add(deskTop);
+[[-1.1, -0.34], [1.1, -0.34], [-1.1, 0.34], [1.1, 0.34]].forEach(([x, z]) => {
+  const leg = box(0.07, 0.78, 0.07, C.woodDark); leg.position.set(x, 0.39, z); deskGroup.add(leg);
+});
+const laptopBase = box(0.56, 0.025, 0.38, 0x2A2D33, { r:0.5 });
+laptopBase.position.set(0, 0.84, 0.08); deskGroup.add(laptopBase);
+const laptopScreen = box(0.56, 0.36, 0.02, 0x2A2D33, { r:0.5 });
+laptopScreen.position.set(0, 1.03, -0.1); laptopScreen.rotation.x = -0.22; deskGroup.add(laptopScreen);
+const screenGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.3), new THREE.MeshStandardMaterial({ color:0x7FB4C8, emissive:0x7FB4C8, emissiveIntensity:0.9 }));
+screenGlow.position.set(0, 1.03, -0.085); screenGlow.rotation.x = -0.22; deskGroup.add(screenGlow);
+const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.045, 0.1, 12), mat(C.rust));
+mug.position.set(-0.62, 0.87, 0.14); deskGroup.add(mug);
+const chairGroup = new THREE.Group();
+chairGroup.position.set(0, 0, 1.0);
+const seat = box(0.55, 0.08, 0.55, C.ink); seat.position.y = 0.46; chairGroup.add(seat);
+const back = box(0.55, 0.6, 0.07, C.ink); back.position.set(0, 0.78, -0.26); chairGroup.add(back);
+const pole = box(0.07, 0.42, 0.07, C.metal); pole.position.y = 0.24; chairGroup.add(pole);
+deskGroup.add(chairGroup);
+tag(deskGroup, 'work');
+
+/* kitchen */
+const kitchenGroup = new THREE.Group();
+put(kitchenGroup, -4.45, 0, -1.2);
+const counter = box(0.8, 0.9, 2.7, C.cream); counter.position.y = 0.45; kitchenGroup.add(counter);
+const counterTop = box(0.86, 0.06, 2.76, 0x3E3A33); counterTop.position.y = 0.92; kitchenGroup.add(counterTop);
+const stove = box(0.6, 0.02, 0.6, 0x232019); stove.position.set(0, 0.96, -0.75); kitchenGroup.add(stove);
+for (let i = 0; i < 4; i++) {
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.02, 14), mat(0x15120E, { r:0.6 }));
+  b.position.set((i % 2 ? 0.14 : -0.14), 0.975, -0.75 + (i < 2 ? -0.14 : 0.14));
+  kitchenGroup.add(b);
+}
+const sink = box(0.5, 0.04, 0.45, 0xB9BCBD, { m:0.6, r:0.3 }); sink.position.set(0, 0.95, 0.15); kitchenGroup.add(sink);
+const tap = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.3, 10), mat(0xB9BCBD, { m:0.7, r:0.25 }));
+tap.position.set(-0.2, 1.1, 0.15); kitchenGroup.add(tap);
+const tapArm = box(0.16, 0.03, 0.03, 0xB9BCBD, { m:0.7, r:0.25 }); tapArm.position.set(-0.13, 1.24, 0.15); kitchenGroup.add(tapArm);
+const fridge = box(0.85, 1.9, 0.8, 0xE3E4E0, { r:0.55 }); fridge.position.set(-0.05, 0.95, 2.0); kitchenGroup.add(fridge);
+const fridgeLine = box(0.86, 0.02, 0.02, 0x9A9C98); fridgeLine.position.set(-0.05, 1.25, 2.41); kitchenGroup.add(fridgeLine);
+tag(kitchenGroup, 'cook');
+
+/* coffee table + sofa + tv */
+const sofaGroup = new THREE.Group();
+put(sofaGroup, 0.2, 0, 3.95);
+const sofaBase = box(3.0, 0.42, 1.1, 0x4E5A4B); sofaBase.position.y = 0.24; sofaGroup.add(sofaBase);
+const sofaBack = box(3.0, 0.62, 0.24, 0x5A6756); sofaBack.position.set(0, 0.72, 0.44); sofaGroup.add(sofaBack);
+const armL = box(0.24, 0.56, 1.1, 0x5A6756); armL.position.set(-1.4, 0.5, 0); sofaGroup.add(armL);
+const armR = armL.clone(); armR.position.x = 1.4; sofaGroup.add(armR);
+[-0.75, 0.75].forEach(x => {
+  const cush = box(1.3, 0.16, 0.85, 0x67735F); cush.position.set(x, 0.52, -0.02); sofaGroup.add(cush);
+});
+tag(sofaGroup, 'watch');
+
+const tableGroup = new THREE.Group();
+put(tableGroup, 0.2, 0, 2.35);
+const tableTop = box(1.7, 0.07, 0.95, C.wood); tableTop.position.y = 0.4; tableGroup.add(tableTop);
+[[-0.72, -0.36], [0.72, -0.36], [-0.72, 0.36], [0.72, 0.36]].forEach(([x, z]) => {
+  const l = box(0.06, 0.4, 0.06, C.woodDark); l.position.set(x, 0.2, z); tableGroup.add(l);
+});
+const book = box(0.26, 0.04, 0.19, C.rust); book.position.set(-0.42, 0.44, 0.1); book.rotation.y = 0.4; tableGroup.add(book);
+tag(tableGroup, 'read');
+
+const tvGroup = new THREE.Group();
+put(tvGroup, 0.2, 0, -4.62);
+const tvConsole = box(2.3, 0.5, 0.42, C.woodDark); tvConsole.position.y = 0.25; tvGroup.add(tvConsole);
+const tvBody = box(1.9, 1.1, 0.07, 0x121110); tvBody.position.set(0, 1.15, -0.1); tvGroup.add(tvBody);
+const tvScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.76, 0.97), new THREE.MeshStandardMaterial({ color:0x1C2A33, emissive:0x2C4A5A, emissiveIntensity:0.55 }));
+tvScreen.position.set(0, 1.15, -0.055); tvGroup.add(tvScreen);
+tag(tvGroup, 'watch');
+
+/* shower */
+const showerGroup = new THREE.Group();
+put(showerGroup, 4.25, 0, 3.6);
+const showerBase = box(1.55, 0.12, 1.55, 0xDCD6C8, { r:0.6 }); showerBase.position.y = 0.06; showerGroup.add(showerBase);
+const glass1 = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 1.9), new THREE.MeshStandardMaterial({ color:C.glass, transparent:true, opacity:0.16, roughness:0.1, metalness:0.1, side:THREE.DoubleSide }));
+glass1.position.set(-0.78, 1.05, 0); glass1.rotation.y = Math.PI / 2; showerGroup.add(glass1);
+const glass2 = glass1.clone(); glass2.position.set(0, 1.05, -0.78); glass2.rotation.y = 0; showerGroup.add(glass2);
+const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.0, 10), mat(0xB9BCBD, { m:0.7, r:0.3 }));
+pipe.position.set(0.62, 1.1, 0.62); showerGroup.add(pipe);
+const head = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.05, 14), mat(0xB9BCBD, { m:0.7, r:0.3 }));
+head.position.set(0.45, 2.05, 0.45); showerGroup.add(head);
+tag(showerGroup, 'shower');
+
+/* mat */
+const matGroup = new THREE.Group();
+put(matGroup, -1.8, 0, 2.4);
+const matBase = box(1.9, 0.04, 1.0, C.rust); matBase.position.y = 0.02; matGroup.add(matBase);
+const matLine = box(1.7, 0.045, 0.8, 0x9A4526); matLine.position.y = 0.023; matGroup.add(matLine);
+tag(matGroup, 'sport');
+
+/* plant + lamp */
+const plantGroup = new THREE.Group();
+put(plantGroup, 4.4, 0, -4.2);
+const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.17, 0.34, 14), mat(C.rust));
+pot.position.y = 0.17; plantGroup.add(pot);
+const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 8), mat(0x4E5A3E));
+stem.position.y = 0.75; plantGroup.add(stem);
+for (let i = 0; i < 7; i++) {
+  const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.19 + Math.random() * 0.1, 0), mat(i % 2 ? 0x5F7248 : 0x708A55));
+  leaf.position.set((Math.random() - 0.5) * 0.5, 1.05 + Math.random() * 0.45, (Math.random() - 0.5) * 0.5);
+  leaf.castShadow = true;
+  plantGroup.add(leaf);
+}
+
+const lampGroup = new THREE.Group();
+put(lampGroup, 4.15, 0, 0.8);
+const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.9, 8), mat(C.ink, { m:0.4, r:0.5 }));
+lampPole.position.y = 0.95; lampGroup.add(lampPole);
+const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.05, 14), mat(C.ink, { m:0.4, r:0.5 }));
+lampBase.position.y = 0.025; lampGroup.add(lampBase);
+const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.34, 0.3, 16, 1, true), mat(0xF0D9A8, { r:0.9, e:0xFFB86B, ei:0.4 }));
+shade.position.y = 1.95; lampGroup.add(shade);
+
+/* dust motes */
+const dustGeo = new THREE.BufferGeometry();
+const dustN = 70, dustPos = new Float32Array(dustN * 3);
+for (let i = 0; i < dustN; i++) {
+  dustPos[i * 3] = (Math.random() - 0.5) * 9;
+  dustPos[i * 3 + 1] = Math.random() * 2.8 + 0.2;
+  dustPos[i * 3 + 2] = (Math.random() - 0.5) * 9;
+}
+dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color:0xFFE2B0, size:0.035, transparent:true, opacity:0.5, depthWrite:false }));
+scene.add(dust);
+
+/* ───────────── character ───────────── */
+const char = new THREE.Group();
+char.position.set(0, 0, 1.4);
+scene.add(char);
+const CHAR = { skin:0xC79A6C, shirt:0x8FA07E, pants:0x39404B, hair:0x241C16, shoe:0x1C1712 };
+const parts = {};
+function limb(w, h, d, color, x, y, z) {
+  const m = box(w, h, d, color); m.position.set(x, y, z); return m;
+}
+{
+  const legL = new THREE.Group(); legL.position.set(-0.115, 0.8, 0);
+  legL.add(limb(0.17, 0.8, 0.19, CHAR.pants, 0, -0.4, 0));
+  legL.add(limb(0.19, 0.1, 0.3, CHAR.shoe, 0, -0.75, 0.05));
+  const legR = legL.clone(); legR.position.x = 0.115;
+  char.add(legL, legR); parts.legL = legL; parts.legR = legR;
+
+  const torso = limb(0.46, 0.62, 0.27, CHAR.shirt, 0, 1.11, 0);
+  char.add(torso);
+  const hips = limb(0.42, 0.16, 0.26, CHAR.pants, 0, 0.8, 0);
+  char.add(hips);
+
+  const armL = new THREE.Group(); armL.position.set(-0.28, 1.36, 0);
+  armL.add(limb(0.12, 0.56, 0.14, CHAR.shirt, 0, -0.28, 0));
+  armL.add(limb(0.11, 0.12, 0.12, CHAR.skin, 0, -0.58, 0));
+  const armR = armL.clone(); armR.position.x = 0.28;
+  char.add(armL, armR); parts.armL = armL; parts.armR = armR;
+
+  const neck = limb(0.13, 0.1, 0.13, CHAR.skin, 0, 1.47, 0);
+  char.add(neck);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.32, 0.29), mat(CHAR.skin, { r:0.75 }));
+  head.position.set(0, 1.66, 0); head.castShadow = true;
+  char.add(head); parts.head = head;
+  const hair = limb(0.31, 0.12, 0.31, CHAR.hair, 0, 1.82, 0);
+  char.add(hair);
+  const brow = limb(0.22, 0.03, 0.02, CHAR.hair, 0, 1.7, 0.15);
+  char.add(brow);
+}
+let charYaw = 0, walking = false, poseY = 0;
+
+/* ───────────── action flow ───────────── */
+let busy = false, walkJob = null;
+let shown = state.minutes, clockTween = null;
+
+function setPose(p) {
+  if (p === 'sit') { poseY = -0.2; char.rotation.x = 0; }
+  else if (p === 'lie') { poseY = 0.72; char.rotation.x = -Math.PI / 2; }
+  else { poseY = 0; char.rotation.x = 0; }
+  char.rotation.y = charYaw;
+}
+
+function walkTo(spot) {
+  char.rotation.set(0, spot.rot, 0);
+  charYaw = spot.rot;
+  setPose('stand');
+  const target = new THREE.Vector3(spot.x, 0, spot.z);
+  if (char.position.distanceTo(target) < 0.08) return Promise.resolve();
+  return new Promise(res => { walkJob = { target, res }; });
+}
+
+function canDo(a) {
+  if (state.minutes + a.mins > DAY_END) return 'الوقت لا يكفي — اليوم ينتهي في منتصف الليل';
+  if (state.energy < a.need) return 'طاقتك لا تكفي — قهوة أو نوم';
+  return null;
+}
+
+async function doAction(a) {
+  if (busy) return;
+  const why = canDo(a);
+  if (why) { toast(why); return; }
+  busy = true;
+  document.querySelectorAll('.act').forEach(b => b.classList.add('off'));
+  const spot = SPOTS[a.spot];
+  await walkTo(spot);
+  setPose(a.pose);
+  await wait(240);
+  if (a.id === 'out') { char.visible = false; await wait(650); char.visible = true; }
+  apply(a);
+  await wait(360);
+  setPose('stand');
+  busy = false;
+  refreshButtons();
+}
+
+function apply(a) {
+  state.minutes += a.mins;
+  for (const k in a.d) {
+    if (k === 'money') state.money += a.d[k];
+    else state[k] = clamp(state[k] + a.d[k]);
+  }
+  if (state.hunger < 25) state.mood = clamp(state.mood - 3);
+  today.push(a.line);
+  tweenClock(state.minutes);
+  updateHUD();
+  toast(a.line);
+  renderLog();
+  save();
+  if (state.minutes >= DAY_END) setTimeout(() => { if (!busy) sleepNow(true); }, 900);
+}
+
+/* ───────────── day cycle ───────────── */
+async function sleepNow(forced = false) {
+  if (busy) return;
+  busy = true;
+  document.querySelectorAll('.act').forEach(b => b.classList.add('off'));
+  await walkTo(SPOTS.bed);
+  setPose('lie');
+  await wait(800);
+  const spent = state.money - state.moneyStart;
+  const lines = today.length;
+  $('#fade').classList.add('on');
+  await wait(420);
+  showModal({
+    title: forced ? 'غلبك النعاس' : 'انتهى اليوم',
+    body: `<div class="row"><span>اليوم</span><b>${state.day}</b></div>
+      <div class="row"><span>أفعال</span><b>${lines}</b></div>
+      <div class="row"><span>المال</span><b>${spent >= 0 ? '+' : ''}${spent} دج</b></div>
+      <div class="row"><span>المزاج</span><b>${Math.round(state.mood)}</b></div>
+      <div class="row"><span>الطاقة</span><b>${Math.round(state.energy)}</b></div>`,
+    btn: 'اليوم التالي',
+    onClose: () => { $('#fade').classList.remove('on'); startDay(); }
+  });
+  busy = false;
+}
+
+function startDay() {
+  state.day += 1;
+  state.minutes = DAY_START;
+  state.energy = 100;
+  state.hunger = clamp(state.hunger - 15);
+  state.mood = clamp(state.mood + 4);
+  state.moneyStart = state.money;
+  today = [];
+  shown = state.minutes;
+  setPose('stand');
+  char.position.set(0, 0, 1.4);
+  char.rotation.set(0, 0, 0);
+
+  let rentLine = '';
+  if ((state.day - 1) % 7 === 0) {
+    state.money -= 260;
+    rentLine = '<div class="row"><span>إيجار الأسبوع</span><b>-260 دج</b></div>';
+  }
+  const ev = rand(EVENTS);
+  for (const k in ev.d) {
+    if (k === 'money') state.money += ev.d[k];
+    else state[k] = clamp(state[k] + ev.d[k]);
+  }
+  $('#weatherChip').textContent = ev.w || 'صافٍ';
+  updateHUD();
+  renderLog();
+  save();
+  showModal({
+    title: `صباح اليوم ${state.day}`,
+    body: `<p style="margin-bottom:10px">${ev.t}</p><p style="color:rgba(243,235,220,.7);font-size:13px">${ev.b}</p>
+      ${rentLine ? `<div style="margin-top:12px">${rentLine}</div>` : ''}`,
+    btn: 'ابدأ اليوم',
+    onClose: () => { if (state.money < 0) toast('رصيدك بالسالب — اعمل اليوم'); }
+  });
+}
+
+/* ───────────── HUD ───────────── */
+function updateHUD() {
+  $('#vEnergy').textContent = Math.round(state.energy);
+  $('#vMood').textContent = Math.round(state.mood);
+  $('#vHunger').textContent = Math.round(state.hunger);
+  $('#bEnergy').style.width = state.energy + '%';
+  $('#bMood').style.width = state.mood + '%';
+  $('#bHunger').style.width = state.hunger + '%';
+  $('#money').textContent = Math.round(state.money) + ' دج';
+  $('#dayChip').textContent = 'اليوم ' + state.day;
+  $('#clock').textContent = fmt(shown);
+  const h = shown / 60;
+  $('#phase').textContent = h < 11 ? 'صباح' : h < 16 ? 'ظهر' : h < 19.5 ? 'عصر' : h < 22 ? 'مساء' : 'ليل';
+  refreshButtons();
+}
+
+function refreshButtons() {
+  document.querySelectorAll('.act').forEach(btn => {
+    const a = ACTIONS.find(x => x.id === btn.dataset.act);
+    btn.classList.toggle('off', !!canDo(a));
+  });
+}
+
+function tweenClock(to) {
+  clockTween = { from: shown, to, t0: performance.now(), ms: 950 };
+}
+
+function renderLog() {
+  const el = $('#log');
+  el.innerHTML = today.slice(-3).reverse().map((l, i) => `<div class="${i === 0 ? 'new' : ''}">${l}</div>`).join('');
+}
+
+function toast(text) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = text;
+  $('#toasts').appendChild(el);
+  requestAnimationFrame(() => el.classList.add('on'));
+  setTimeout(() => { el.classList.remove('on'); setTimeout(() => el.remove(), 320); }, 2500);
+}
+
+function showModal({ title, body, btn = 'حسنًا', onClose }) {
+  const m = $('#modal');
+  m.innerHTML = `<div class="card"><h2>${title}</h2><div class="mbody">${body}</div><button class="mbtn">${btn}</button></div>`;
+  m.hidden = false;
+  m.querySelector('.mbtn').onclick = () => { m.hidden = true; onClose && onClose(); };
+}
+
+/* ───────────── save / load ───────────── */
+function save() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      v: 1, day: state.day, minutes: state.minutes, energy: state.energy, mood: state.mood,
+      hunger: state.hunger, money: state.money, today: today.slice(-6), moneyStart: state.moneyStart
+    }));
+  } catch (e) {}
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    const s = JSON.parse(raw);
+    if (!s || s.v !== 1) return false;
+    Object.assign(state, { day:s.day, minutes:s.minutes, energy:s.energy, mood:s.mood, hunger:s.hunger, money:s.money, moneyStart:s.moneyStart });
+    today = Array.isArray(s.today) ? s.today : [];
+    return true;
+  } catch (e) { return false; }
+}
+
+/* ───────────── light by hour ───────────── */
+const KEYS = [
+  { h:0,    sky:0x0B1020, hs:0x2A3550, hg:0x14100C, hi:0.26, sc:0x5E7BB0, si:0.16, lamp:1 },
+  { h:5.5,  sky:0x1C2130, hs:0x3A4460, hg:0x181310, hi:0.34, sc:0x8C7FA8, si:0.24, lamp:0.7 },
+  { h:7,    sky:0xE9B98A, hs:0xF2C7A0, hg:0x3A2A1C, hi:0.72, sc:0xFFB474, si:1.15, lamp:0.2 },
+  { h:10,   sky:0xBFD6E2, hs:0xDCEBF2, hg:0x4A3A28, hi:1.0,  sc:0xFFF2DC, si:1.5,  lamp:0 },
+  { h:14,   sky:0xCFE1EA, hs:0xE7F1F6, hg:0x4A3A28, hi:1.08, sc:0xFFFFFF, si:1.7,  lamp:0 },
+  { h:18,   sky:0xE8A46E, hs:0xF0BE93, hg:0x3A2818, hi:0.8,  sc:0xFF9C55, si:1.3,  lamp:0.15 },
+  { h:20,   sky:0x2A2233, hs:0x4A3F5E, hg:0x1A130E, hi:0.4,  sc:0x8A5F8F, si:0.3,  lamp:0.9 },
+  { h:24,   sky:0x0B1020, hs:0x2A3550, hg:0x14100C, hi:0.26, sc:0x5E7BB0, si:0.16, lamp:1 }
+];
+const cA = new THREE.Color(), cB = new THREE.Color(), cSky = new THREE.Color(), cSun = new THREE.Color();
+function applyLight(mins) {
+  const h = (mins / 60) % 24;
+  let i = 0;
+  while (i < KEYS.length - 2 && h > KEYS[i + 1].h) i++;
+  const a = KEYS[i], b = KEYS[i + 1];
+  const t = Math.min(1, Math.max(0, (h - a.h) / (b.h - a.h)));
+  cSky.copy(cA.setHex(a.sky)).lerp(cB.setHex(b.sky), t);
+  scene.background.copy(cSky);
+  hemi.color.copy(cA.setHex(a.hs)).lerp(cB.setHex(b.hs), t);
+  hemi.groundColor.copy(cA.setHex(a.hg)).lerp(cB.setHex(b.hg), t);
+  hemi.intensity = a.hi + (b.hi - a.hi) * t;
+  cSun.copy(cA.setHex(a.sc)).lerp(cB.setHex(b.sc), t);
+  sun.color.copy(cSun);
+  sun.intensity = a.si + (b.si - a.si) * t;
+  lampLight.intensity = (a.lamp + (b.lamp - a.lamp) * t) * 3.4;
+  paneMat.color.copy(cSky).lerp(cB.setHex(0xFFFFFF), 0.25);
+  paneMat.emissive.copy(cSky);
+  paneMat.emissiveIntensity = 0.35 + sun.intensity * 0.32;
+}
+
+/* ───────────── input ───────────── */
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let downAt = null;
+renderer.domElement.addEventListener('pointerdown', e => { downAt = { x:e.clientX, y:e.clientY, t:performance.now() }; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!downAt) return;
+  const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
+  const dt = performance.now() - downAt.t;
+  downAt = null;
+  if (moved > 8 || dt > 500) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+  pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(scene.children, true).filter(h => h.object.userData.act);
+  if (!hits.length) return;
+  const act = hits[0].object.userData.act;
+  if (act === 'sleep') { sleepNow(false); return; }
+  const a = ACTIONS.find(x => x.id === act);
+  if (a) doAction(a);
+});
+
+/* ───────────── build UI ───────────── */
+const actionsEl = $('#actions');
+ACTIONS.forEach(a => {
+  const b = document.createElement('button');
+  b.className = 'act';
+  b.dataset.act = a.id;
+  b.innerHTML = `<span class="ic">${svg(ICONS[a.id] || '')}</span><span><b>${a.name}</b><i>${a.hint}</i></span>`;
+  b.onclick = () => doAction(a);
+  actionsEl.appendChild(b);
+});
+$('#sleepBtn').onclick = () => sleepNow(false);
+$('#resetBtn').onclick = () => {
+  showModal({
+    title: 'بداية جديدة؟',
+    body: 'سيُمحى كل تقدّمك: الأيام والمال والمزاج. هل تبدأ من اليوم الأول؟',
+    btn: 'امحُ وابدأ',
+    onClose: () => {
+      localStorage.removeItem(SAVE_KEY);
+      state = { day:1, minutes:DAY_START, energy:78, mood:68, hunger:62, money:340, today:[], moneyStart:340, played:0 };
+      today = []; shown = state.minutes;
+      char.position.set(0, 0, 1.4); setPose('stand');
+      updateHUD(); renderLog(); save();
+      toast('بدأت من جديد');
+    }
+  });
+};
+
+/* ───────────── resize + loop ───────────── */
+let camInit = false;
+function resize() {
+  const w = stage.clientWidth || window.innerWidth;
+  const h = stage.clientHeight || window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  const portrait = camera.aspect < 0.95;
+  controls.minDistance = portrait ? 11 : 8;
+  controls.maxDistance = portrait ? 26 : 24;
+  if (!camInit) {
+    camInit = true;
+    const d = portrait ? 1.22 : 1;
+    camera.position.set(9.5 * d, 8.4 * d, 12 * d);
+    controls.target.set(0, 1.05, portrait ? 0.5 : 0.2);
+    controls.update();
+  }
+}
+window.addEventListener('resize', resize);
+resize();
+
+const clockEl = $('#clock');
+let lastFrame = performance.now();
+let phaseMinute = -1;
+
+function animate() {
+  const now = performance.now();
+  const dt = Math.min(0.05, (now - lastFrame) / 1000);
+  lastFrame = now;
+
+  if (clockTween) {
+    const p = Math.min(1, (now - clockTween.t0) / clockTween.ms);
+    const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+    shown = clockTween.from + (clockTween.to - clockTween.from) * e;
+    if (p >= 1) { shown = clockTween.to; clockTween = null; }
+  }
+  applyLight(shown);
+  const m = Math.floor(shown);
+  if (m !== phaseMinute) { phaseMinute = m; clockEl.textContent = fmt(shown); }
+
+  if (walkJob) {
+    const dir = walkJob.target.clone().sub(char.position);
+    dir.y = 0;
+    const dist = dir.length();
+    const step = Math.min(dist, 2.7 * dt);
+    char.position.addScaledVector(dir.normalize(), step);
+    walking = true;
+    if (dist < 0.07) {
+      char.position.copy(walkJob.target);
+      const r = walkJob.res;
+      walkJob = null;
+      walking = false;
+      r && r();
+    }
+  } else walking = false;
+
+  const t = now / 1000;
+  const bob = walking ? Math.abs(Math.sin(t * 9)) * 0.05 : Math.sin(t * 1.6) * 0.012;
+  char.position.y = poseY + bob;
+  if (walking) {
+    const s = Math.sin(t * 9);
+    parts.legL.rotation.x = s * 0.6;
+    parts.legR.rotation.x = -s * 0.6;
+    parts.armL.rotation.x = -s * 0.45;
+    parts.armR.rotation.x = s * 0.45;
+  } else {
+    const k = 1 - Math.min(1, dt * 8);
+    parts.legL.rotation.x *= k;
+    parts.legR.rotation.x *= k;
+    parts.armL.rotation.x *= k;
+    parts.armR.rotation.x *= k;
+  }
+  if (parts.head) parts.head.rotation.y = Math.sin(t * 0.6) * 0.12;
+
+  dust.rotation.y = t * 0.01;
+  dust.position.y = Math.sin(t * 0.25) * 0.08;
+
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+
+/* ───────────── boot ───────────── */
+const hasSave = load();
+updateHUD();
+renderLog();
+applyLight(state.minutes);
+stage.classList.remove('loading');
+animate();
+
+if (hasSave) {
+  if (state.minutes >= DAY_END) state.minutes = DAY_END - 30;
+  toast(`اليوم ${state.day} — تابع من حيث توقفت`);
+} else {
+  const intro = document.createElement('div');
+  intro.className = 'modal intro';
+  intro.innerHTML = `<div class="card">
+    <h1>ي<em>و</em>م</h1>
+    <p>شقة صغيرة، يوم واحد في كل مرة.<br>من الثامنة صباحًا إلى منتصف الليل.</p>
+    <ul>
+      <li>كل فعل يكلّف وقتًا وطاقة</li>
+      <li>المزاج والشبع والمال يقرّرون يومك</li>
+      <li>انقر على الأثاث أو على الأزرار</li>
+      <li>الإيجار كل سبعة أيام — لا تنسَ</li>
+    </ul>
+    <button class="mbtn">ابدأ اليوم الأول</button>
+  </div>`;
+  document.body.appendChild(intro);
+  intro.querySelector('.mbtn').onclick = () => { intro.remove(); toast('اليوم الأول — 340 دج في المحفظة'); };
+}
+</script>
+</body>
+</html>
